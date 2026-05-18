@@ -1,0 +1,74 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile information",
+      "type": "object",
+      "properties": {
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "admin"] },
+        "isPro": { "type": "boolean" },
+        "paymentStatus": { "type": "string", "enum": ["none", "pending", "approved"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "role", "isPro", "paymentStatus", "createdAt"]
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "bKash payment request",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "senderNumber": { "type": "string" },
+        "trxId": { "type": "string" },
+        "amount": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "senderNumber", "trxId", "amount", "status", "createdAt"]
+    },
+    "AppSetting": {
+      "title": "App Setting",
+      "description": "Global application configuration",
+      "type": "object",
+      "properties": {
+        "bkashNumber": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "Analysis": {
+      "title": "Analysis",
+      "description": "AI Trading analysis result",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "signal": { "type": "string", "enum": ["UP", "DOWN"] },
+        "confidence": { "type": "number" },
+        "analysisId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "signal", "confidence", "analysisId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Store individual user profiles"
+    },
+    "/payments/{paymentId}": {
+      "schema": "Payment",
+      "description": "Store payment requests for admin approval"
+    },
+    "/settings/config": {
+      "schema": "AppSetting",
+      "description": "Store global app settings like admin phone number"
+    },
+    "/users/{userId}/analyses/{analysisId}": {
+      "schema": "Analysis",
+      "description": "History of analyses for a user"
+    }
+  }
+}

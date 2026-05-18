@@ -1,0 +1,8 @@
+{
+  "name": "TRADERSENSE AI",
+  "description": "AI-powered trading signals and market analysis dashboard with bKash payments and community support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

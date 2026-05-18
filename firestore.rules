@@ -1,0 +1,80 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'limon258144@gmail.com' || 
+        request.auth.uid == 'W8Et0padMhMkDdKr3UQz4OQY5IB2' ||
+        request.auth.token.email == 'limon091296@gmail.com'
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // --- Users ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(userId) && 
+        request.resource.data.keys().hasAll(['uid', 'displayName', 'photoURL', 'email', 'role', 'isPro', 'paymentStatus', 'createdAt']) &&
+        (
+          (request.auth.token.email != 'limon258144@gmail.com' && request.auth.uid != 'W8Et0padMhMkDdKr3UQz4OQY5IB2' && 
+           request.resource.data.role == 'user' && request.resource.data.isPro == false && request.resource.data.paymentStatus == 'none') ||
+          ((request.auth.token.email == 'limon258144@gmail.com' || request.auth.uid == 'W8Et0padMhMkDdKr3UQz4OQY5IB2') && 
+           request.resource.data.role == 'admin' && request.resource.data.isPro == true && request.resource.data.paymentStatus == 'approved')
+        );
+      allow update: if isOwner(userId) && (
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'photoURL']) ||
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paymentStatus']) && request.resource.data.paymentStatus == 'pending')
+      );
+      allow update: if isAdmin();
+      
+      // Analyses history
+      match /analyses/{analysisId} {
+        allow read, write: if isOwner(userId);
+      }
+    }
+
+    // --- Payments ---
+    match /payments/{paymentId} {
+      allow create: if isSignedIn() && 
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.status == 'pending';
+      allow read, update: if isAdmin();
+      allow get: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    // --- Settings ---
+    match /settings/config {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // --- Admins ---
+    match /admins/{adminId} {
+       allow read: if isSignedIn();
+    }
+
+    // --- Connection Test ---
+    match /test/connection {
+      allow read: if true;
+    }
+  }
+}
